@@ -1,0 +1,843 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UpgradeBraid check report v1",
+  "description": "Structural schema for upgradebraid check --format json. Include configuration errors, but not plan reports or argument parser errors. Unknown keys on report containers may be added for compatible extension. Validation does not prove that routes or counters are correct.",
+  "type": "object",
+  "required": [
+    "report_version"
+  ],
+  "properties": {
+    "report_version": {
+      "const": 1
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/checkReport"
+    },
+    {
+      "$ref": "#/$defs/configurationError"
+    }
+  ],
+  "$defs": {
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "checkReport": {
+      "type": "object",
+      "required": [
+        "kind",
+        "status",
+        "tool_version",
+        "sqlite_version",
+        "project",
+        "target",
+        "limits",
+        "coverage",
+        "fixtures"
+      ],
+      "properties": {
+        "kind": {
+          "const": "check"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "incomplete"
+          ]
+        },
+        "tool_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sqlite_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "$ref": "#/$defs/version"
+        },
+        "limits": {
+          "type": "object",
+          "required": [
+            "max_routes",
+            "max_rows",
+            "step_budget",
+            "samples",
+            "max_report_samples",
+            "max_observations"
+          ],
+          "properties": {
+            "max_routes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_rows": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "step_budget": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "samples": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "max_report_samples": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "max_observations": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "coverage": {
+          "type": "object",
+          "required": [
+            "selected_fixtures",
+            "declared_fixtures",
+            "planned_routes",
+            "reached_target",
+            "planned_comparisons",
+            "passed",
+            "failed",
+            "incomplete",
+            "not_run",
+            "planned_references",
+            "reference_observations"
+          ],
+          "properties": {
+            "selected_fixtures": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "declared_fixtures": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "planned_routes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reached_target": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "planned_comparisons": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "passed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "incomplete": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "not_run": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "planned_references": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reference_observations": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "fixtures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fixture"
+          },
+          "minItems": 1
+        },
+        "input_layout": {
+          "$ref": "#/$defs/inputLayout"
+        }
+      }
+    },
+    "configurationError": {
+      "type": "object",
+      "required": [
+        "kind",
+        "status",
+        "phase",
+        "message"
+      ],
+      "properties": {
+        "kind": {
+          "const": "error"
+        },
+        "status": {
+          "const": "incomplete"
+        },
+        "phase": {
+          "const": "configuration"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "fixture": {
+      "type": "object",
+      "required": [
+        "name",
+        "origin",
+        "status",
+        "issues",
+        "routes"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "origin": {
+          "$ref": "#/$defs/version"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "incomplete"
+          ]
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issue"
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/route"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "route": {
+      "type": "object",
+      "required": [
+        "path",
+        "status",
+        "completed_steps",
+        "issues",
+        "checks"
+      ],
+      "properties": {
+        "path": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/version"
+          },
+          "minItems": 2,
+          "uniqueItems": true
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "incomplete"
+          ]
+        },
+        "completed_steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issue"
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/observation"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stepSource"
+          }
+        }
+      },
+      "description": "Path lists every planned version, not only the completed steps."
+    },
+    "issue": {
+      "type": "object",
+      "required": [
+        "status",
+        "phase",
+        "message"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "fail",
+            "incomplete"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "fixture",
+            "origin",
+            "clone",
+            "migration"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contract": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "$ref": "#/$defs/version"
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "required": [
+        "contract",
+        "mode",
+        "version",
+        "role",
+        "reference_path",
+        "status",
+        "window",
+        "first_difference"
+      ],
+      "properties": {
+        "contract": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "enum": [
+            "preserve",
+            "converge"
+          ]
+        },
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "role": {
+          "enum": [
+            "preserve",
+            "reference",
+            "peer"
+          ]
+        },
+        "reference_path": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/version"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "incomplete",
+            "not_run",
+            "reference"
+          ]
+        },
+        "window": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/version"
+          },
+          "uniqueItems": true
+        },
+        "first_difference": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "reference_rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "difference": {
+          "$ref": "#/$defs/comparison"
+        }
+      },
+      "description": "A preserve reference path contains the fixture origin only. A converge reference path is the selected comparison baseline. The window lists the traversed versions from the last passing preserve observation through the current one, or is empty."
+    },
+    "comparison": {
+      "type": "object",
+      "required": [
+        "equal",
+        "before_rows",
+        "after_rows",
+        "mode",
+        "missing",
+        "extra",
+        "changed",
+        "samples"
+      ],
+      "properties": {
+        "equal": {
+          "type": "boolean"
+        },
+        "before_rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "after_rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mode": {
+          "enum": [
+            "keyed",
+            "bag"
+          ]
+        },
+        "missing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "extra": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "changed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "maxItems": 100
+        },
+        "reason": {
+          "const": "columns_mismatch"
+        },
+        "columns_before": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true
+        },
+        "columns_after": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true
+        }
+      },
+      "dependentRequired": {
+        "reason": [
+          "columns_before",
+          "columns_after"
+        ],
+        "columns_before": [
+          "reason"
+        ],
+        "columns_after": [
+          "reason"
+        ]
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "keyed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "samples": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/keyedSample"
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "samples": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/bagSample"
+                }
+              },
+              "changed": {
+                "const": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "reason"
+            ]
+          },
+          "then": {
+            "properties": {
+              "equal": {
+                "const": false
+              },
+              "missing": {
+                "const": 0
+              },
+              "extra": {
+                "const": 0
+              },
+              "changed": {
+                "const": 0
+              },
+              "samples": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "keyedSample": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "key",
+            "fields"
+          ],
+          "properties": {
+            "kind": {
+              "const": "changed"
+            },
+            "key": {
+              "$ref": "#/$defs/row"
+            },
+            "fields": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 256,
+              "propertyNames": {
+                "type": "string",
+                "minLength": 1
+              },
+              "additionalProperties": {
+                "type": "object",
+                "required": [
+                  "before",
+                  "after"
+                ],
+                "properties": {
+                  "before": {
+                    "$ref": "#/$defs/cell"
+                  },
+                  "after": {
+                    "$ref": "#/$defs/cell"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "key",
+            "row"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "missing",
+                "extra"
+              ]
+            },
+            "key": {
+              "$ref": "#/$defs/row"
+            },
+            "row": {
+              "$ref": "#/$defs/row"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "bagSample": {
+      "type": "object",
+      "required": [
+        "kind",
+        "multiplicity",
+        "row"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "missing",
+            "extra"
+          ]
+        },
+        "multiplicity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "row": {
+          "$ref": "#/$defs/row"
+        }
+      },
+      "additionalProperties": false
+    },
+    "row": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 256,
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/cell"
+      }
+    },
+    "cell": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "null"
+            },
+            "value": {
+              "type": "null"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "integer"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)$",
+              "maxLength": 20
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "real"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^(nan|-?inf|-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?)$"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "text"
+            },
+            "value": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "truncated": {
+              "const": true
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 121
+            }
+          },
+          "additionalProperties": false,
+          "dependentRequired": {
+            "length": [
+              "truncated"
+            ],
+            "truncated": [
+              "length"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "blob"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^(?:[0-9a-f]{2})*$",
+              "maxLength": 240
+            },
+            "truncated": {
+              "const": true
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 121
+            }
+          },
+          "additionalProperties": false,
+          "dependentRequired": {
+            "length": [
+              "truncated"
+            ],
+            "truncated": [
+              "length"
+            ]
+          }
+        }
+      ],
+      "description": "Type-tagged SQLite value. INTEGER and REAL encode numbers as strings; BLOB uses lowercase hexadecimal. TEXT/BLOB values can be previews (length in code points/bytes)."
+    },
+    "stepSource": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "provider",
+        "file",
+        "outcome"
+      ],
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/version"
+        },
+        "to": {
+          "$ref": "#/$defs/version"
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider": {
+          "enum": [
+            "explicit",
+            "sqldelight"
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "applied",
+            "failed",
+            "incomplete",
+            "not_run"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "inputLayout": {
+      "type": "object",
+      "required": [
+        "kind",
+        "directory",
+        "first_version",
+        "code_migrations",
+        "excluded_older"
+      ],
+      "properties": {
+        "kind": {
+          "const": "sqldelight"
+        },
+        "directory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "first_version": {
+          "$ref": "#/$defs/version"
+        },
+        "code_migrations": {
+          "const": "none"
+        },
+        "excluded_older": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
