@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.3.0: Compare application-visible data across migration revisions
+
+- Add [`compare-revisions` and its Python API](docs/revisions.md). Replay exact version paths on independent clones of one shared synthetic database and compare the same typed query outcome. Missing or incompatible inputs yield exit 2, not a green or selectively filtered check.
+- Include the [late-import example](examples/import-ledger/README.md), an independent SQLite oracle, a versioned JSON schema, and an installed-wheel smoke test. Existing `plan`/`check`, their exit codes and their reports stay unchanged apart from tool version.
+- [Verification and limits](docs/verification-0.3.md). No package-index publication is implied.
+
 ## 0.2.1: first scoped distribution
 
 Prepared for local use and independent acceptance; this source tree does not imply that a public package index or hosted release exists.
