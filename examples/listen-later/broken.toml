@@ -1,0 +1,66 @@
+format = 1
+
+[project]
+name = "Listen Later"
+target = 3
+
+# Historical layouts and user states. All data is invented, not a device dump.
+[[fixture]]
+name = "at-the-beginning"
+version = 1
+schema = "schemas/v1.sql"
+seed = "seeds/at-zero.sql"
+
+[[fixture]]
+name = "ordinary-list"
+version = 1
+schema = "schemas/v1.sql"
+seed = "seeds/ordinary.sql"
+
+[[fixture]]
+name = "v2-install"
+version = 2
+schema = "schemas/v2.sql"
+seed = "seeds/v2.sql"
+
+[[migration]]
+from = 1
+to = 2
+file = "migrations/1-2.sql"
+
+[[migration]]
+from = 2
+to = 3
+file = "migrations/2-3.sql"
+
+[[migration]]
+from = 1
+to = 3
+file = "migrations/1-3-broken.sql"
+
+# The database shape changes, but what a listener can resume should not.
+[[contract]]
+name = "resume-position"
+mode = "preserve"
+key = ["slug"]
+
+[contract.queries]
+"1" = "SELECT slug, resume_ms FROM episode"
+"2" = "SELECT slug, resume_ms FROM listen_item"
+"3" = """
+SELECT c.slug, CASE p.started WHEN 1 THEN p.position_ms END AS resume_ms
+FROM catalog AS c JOIN playback AS p USING (slug)
+"""
+
+# There was no shelf query in v1. Compare the new feature across both histories.
+[[contract]]
+name = "shelf-summary"
+mode = "converge"
+origins = [1]
+key = ["shelf"]
+
+[contract.queries]
+"3" = """
+SELECT CASE started WHEN 1 THEN 'in-progress' ELSE 'unplayed' END AS shelf,
+       count(*) AS items FROM playback GROUP BY started
+"""

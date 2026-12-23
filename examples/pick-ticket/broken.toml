@@ -1,0 +1,49 @@
+format = 1
+
+[project]
+name = "Pick Ticket"
+target = 3
+
+[layout]
+kind = "sqldelight"
+directory = "src/commonMain/sqldelight/migrations"
+first_version = 1
+code_migrations = "none"
+
+# A separate SQL shortcut supported by the fictional application.
+# It is not part of SQLDelight's normal generated sequential migrator.
+[[migration]]
+from = 1
+to = 3
+file = "app-shortcuts/broken.sql"
+
+[[fixture]]
+name = "double-pick"
+version = 1
+schema = "db-tests/v1.sql"
+seed = "db-tests/double-pick.sql"
+
+[[fixture]]
+name = "empty-queue"
+version = 1
+schema = "db-tests/v1.sql"
+seed = "db-tests/empty.sql"
+
+[[contract]]
+name = "ticket-slots"
+mode = "preserve"
+key = ["ticket", "slot"]
+min_rows = 0
+
+[contract.queries]
+"1" = "SELECT ticket_id AS ticket, slot, sku, note FROM pick"
+"2" = "SELECT ticket_id AS ticket, slot_no AS slot, sku, note FROM draft_line"
+"3" = "SELECT ticket_id AS ticket, slot_no AS slot, sku, note FROM pick_line"
+
+[[contract]]
+name = "labels-to-print"
+mode = "converge"
+min_rows = 0
+
+[contract.queries]
+"3" = "SELECT ticket_id AS ticket, sku FROM pick_line"

@@ -1,0 +1,1 @@
+-- A real supported application state: no tickets have been queued yet.

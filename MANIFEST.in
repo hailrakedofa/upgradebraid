@@ -1,0 +1,7 @@
+include LICENSE README.md CHANGELOG.md CONTRIBUTING.md ROADMAP.md
+recursive-include docs *.md *.json
+recursive-include examples *.sql *.sqm *.sq *.toml *.md
+recursive-include tests *.py
+recursive-include tools *.py
+include .github/workflows/test.yml
+global-exclude *.py[cod]

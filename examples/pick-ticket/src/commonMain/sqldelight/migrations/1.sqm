@@ -1,0 +1,2 @@
+ALTER TABLE pick RENAME TO draft_line;
+ALTER TABLE draft_line RENAME COLUMN slot TO slot_no;
