@@ -16,11 +16,14 @@ A strict TOML graph, synthetic fixture snapshots, isolated SQLite route replay, 
 
 Independent review of the actual 0.2.0 artifact found a missing-evidence API path, a legacy-TEXT migration failure, and two JUnit interoperability issues. The scoped candidate addresses all four and explicitly rejects virtual-table migration work. [Release notes](CHANGELOG.md) and [verification](docs/verification.md) separate confirmed Linux behavior from untested native/framework environments.
 
+## 0.3: Compare two revisions on shared evidence
+
+The [differential rehearsal](docs/revisions.md) compares the same target question on two local migration graphs, without version renumbering, report sampling, or editing a deployed migration. [Import Ledger](examples/import-ledger/README.md) exercises the two versions of one edge and an independent oracle. Preparing this milestone does not publish a release.
+
 ## Next: make adoption reliable on supported machines
 
 1. **Native platform and framework validation.** Run the existing test and package matrix on native Windows/macOS and Python 3.11, and compare the worked SQLDelight fixture with a real compiled SQLite driver using its offline test harness. Record exact versions and divergent behaviors. Do not infer these results from Linux or from configured CI jobs.
 2. **Model real projects before adding adapters.** Evaluate an explicitly authorized project or a distributable representative fixture where callback or transaction semantics matter. Provide an optional faithful adapter only if those semantics can be tested; reject rather than silently skip unsupported work.
-3. **Revision-to-revision upgrade tests.** Explore comparing an old release graph with a candidate graph on identical synthetic fixtures, including two revisions of the same version edge. Acceptance: no implicit version renumbering, named comparison sources, agreed fixtures/projection schemas, and exact evidence of a change that only one revision introduces.
 
 ## Later: larger rehearsals and better diagnosis
 

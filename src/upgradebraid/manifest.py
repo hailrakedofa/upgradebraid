@@ -326,8 +326,8 @@ def _contracts(raw: object, versions: tuple[int, ...], target: int) -> tuple[Con
     return tuple(result)
 
 
-def load_manifest(path: str | Path) -> Manifest:
-    """Load a manifest and resolve SQL files against its on-disk directory."""
+def _toml_file(path: str | Path) -> tuple[Path, dict]:
+    """Read one bounded TOML document for the local manifest and case formats."""
     try:
         manifest_path = Path(path).resolve()
     except (OSError, RuntimeError, ValueError) as exc:
@@ -341,6 +341,12 @@ def load_manifest(path: str | Path) -> Manifest:
         if isinstance(exc, RecursionError):
             raise ConfigError(f"{manifest_path.name}: TOML nesting is too deep") from exc
         raise ConfigError(f"{manifest_path.name}: invalid TOML: {exc}") from exc
+    return manifest_path, raw
+
+
+def load_manifest(path: str | Path) -> Manifest:
+    """Load a manifest and resolve SQL files against its on-disk directory."""
+    manifest_path, raw = _toml_file(path)
     if "layout" in raw:
         required = ("format", "project", "fixture", "contract")
         table = _table(raw, "manifest", required, ("migration", "layout"))
