@@ -86,11 +86,25 @@ def main() -> None:
                 doc = ElementTree.fromstring(p.stdout)
                 if (doc.get("name"), doc.get("failures")) != (title, failures):
                     raise SystemExit("installed Unicode JUnit changed the label or verdict")
+        ledger = ROOT / "examples" / "import-ledger"
+        for variant, code, counts in (("candidate", 1, (2, 1)), ("corrected", 0, (3, 0))):
+            flags = [exe, "compare-revisions", str(ledger / "case.toml"),
+                     "--baseline", str(ledger / "baseline.toml"),
+                     "--candidate", str(ledger / (variant + ".toml")), "--format", "json"]
+            data = json.loads(run(flags, code, work, env))
+            if (data["coverage"]["equal"], data["coverage"]["different"]) != counts:
+                raise SystemExit("wrong differential rehearsal from installed wheel")
+            if code:
+                late = next(f for f in data["fixtures"] if f["name"] == "late-history")
+                diff = late["routes"][0]["observations"][0]["difference"]
+                field = diff["samples"][0]["fields"]["run_id"]
+                if [field[k]["value"] for k in ("before", "after")] != ["12", "91"]:
+                    raise SystemExit("missing installed differential witness")
         bad = json.loads(run([exe, "check", str(SAMPLE / "absent.toml"), "--format", "json"], 2, work, env))
         if bad.get("kind") != "error":
             raise SystemExit("invalid input did not produce a machine-readable error")
         print(f"{version}: clean offline wheel install passed version, plan, red/green JSON and JUnit, code-page checks, "
-              "and invalid-input checks from outside the checkout.")
+              "revision comparisons, and invalid-input checks from outside the checkout.")
 
 
 if __name__ == "__main__":

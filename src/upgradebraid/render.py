@@ -7,6 +7,7 @@ from typing import Any
 from xml.etree import ElementTree as ET
 
 from .result import Check, Report
+from .revisions import RevisionReport
 
 
 def compact_json(data: Any) -> str:
@@ -165,3 +166,36 @@ def junit(report: Report | None = None, *, config_error: str | None = None) -> b
         suite.set(key, str(value))
     ET.indent(suite)
     return ET.tostring(suite, encoding="utf-8", xml_declaration=True)
+
+def text_revisions(report: RevisionReport) -> str:
+    """Report counted evidence and name sides when a comparison is incomplete."""
+    cov = report.coverage()
+    lines = [f"UpgradeBraid revisions | {_display(report.case.name)} | target v{report.case.target}",
+             f"baseline: {_display(report.baseline['project'])} | candidate: {_display(report.candidate['project'])}",
+             f"{report.status.upper()}  observations: {cov['equal']} equal, "
+             f"{cov['different']} different, {cov['incomplete']} incomplete"]
+    lines.extend("  " + _display(issue) for issue in report.issues)
+    for f in report.fixtures:
+        lines.append(f"{_display(f['name'])}: {f['status'].upper()}")
+        lines.extend("  " + _display(issue) for issue in f["issues"])
+        for r in f["routes"]:
+            lines.append(f"  {path_text(r['path'])}: {r['status']}")
+            if r["status"] == "different":
+                for a, b in zip(r["baseline"], r["candidate"], strict=True):
+                    if (a["file"], a["sql_sha256"]) != (b["file"], b["sql_sha256"]):
+                        lines.append(f"    v{a['from']} -> v{a['to']} inputs: "
+                                     f"{_display(a['file'])} [{a['sql_sha256'][:12]}] -> "
+                                     f"{_display(b['file'])} [{b['sql_sha256'][:12]}]")
+            for i in r["issues"]:
+                lines.append(f"    {i['side']} {i['phase']}: {_display(i['message'])}")
+            for o in r["observations"]:
+                if o["status"] == "equal":
+                    continue
+                lines.append(f"    {_display(o['projection'])}: {o['status']}")
+                for i in o.get("issues", []):
+                    lines.append(f"      {i['side']}: {_display(i['message'])}")
+                if d := o.get("difference"):
+                    lines.append(f"      {d['changed']} changed, {d['missing']} missing, {d['extra']} extra")
+                    for sample in d["samples"]:
+                        lines.extend("      " + line for line in _witness(sample))
+    return "\n".join(lines)

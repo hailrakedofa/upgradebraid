@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UpgradeBraid revision comparison v1",
+  "description": "Machine output of compare-revisions, including configuration errors. Resolve the sibling report-v1.schema.json locally; no remote schema is required.",
+  "type": "object",
+  "required": ["report_version"],
+  "properties": {"report_version": {"const": 1}},
+  "oneOf": [
+    {"$ref": "report-v1.schema.json#/$defs/configurationError"},
+    {
+      "required": ["kind","case","target","tool_version","sqlite_version","baseline","candidate","status","limits","projections","coverage","fixtures","issues"],
+      "properties": {
+        "kind": {"const": "revision_comparison"}, "case": {"type":"string"},
+        "tool_version": {"type":"string"}, "sqlite_version":{"type":"string"},
+        "target": {"$ref":"#/$defs/version"}, "status": {"$ref":"#/$defs/status"},
+        "baseline":{"$ref":"#/$defs/source"}, "candidate":{"$ref":"#/$defs/source"},
+        "limits":{"type":"object","required":["max_routes","max_rows","step_budget","samples","max_planned_steps","max_observations","max_report_samples"],"additionalProperties":{"type":"integer","minimum":0}},
+        "projections":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/projection"}},
+        "coverage":{"type":"object","required":["matrix_planned","fixture_names","reported_routes","paired_routes","observations","equal","different","incomplete","complete"],
+                    "properties":{"complete":{"type":"boolean"},"matrix_planned":{"type":"boolean"}},"additionalProperties":{"type":"integer","minimum":0}},
+        "fixtures":{"type":"array","items":{"$ref":"#/$defs/fixture"}}, "issues":{"$ref":"#/$defs/messages"}
+      }
+    }
+  ],
+  "$defs":{
+    "version":{"$ref":"report-v1.schema.json#/$defs/version"},
+    "status":{"enum":["equal","different","incomplete"]},
+    "sha":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "messages":{"type":"array","items":{"type":"string"}},
+    "source":{"type":"object","required":["project","target","declared_fixtures"],"properties":{
+      "project":{"type":"string"}, "target":{"$ref":"#/$defs/version"}, "declared_fixtures":{"type":"integer","minimum":1}}},
+    "projection":{"type":"object","required":["name","columns","key","min_rows","sql_sha256"],"properties":{
+      "name":{"type":"string"},"columns":{"type":"array","items":{"type":"string"},"minItems":1,"uniqueItems":true},
+      "key":{"type":"array","items":{"type":"string"},"uniqueItems":true},"min_rows":{"type":"integer","minimum":0},"sql_sha256":{"$ref":"#/$defs/sha"}}},
+    "script":{"type":"object","required":["file","file_sha256","sql_sha256"],"properties":{
+      "file":{"type":"string"},"file_sha256":{"anyOf":[{"type":"null"},{"$ref":"#/$defs/sha"}]},"sql_sha256":{"$ref":"#/$defs/sha"}}},
+    "origin":{"anyOf":[{"type":"null"},{"type":"object","required":["version","schema","seed"],"properties":{
+      "version":{"$ref":"#/$defs/version"},"schema":{"$ref":"#/$defs/script"},"seed":{"$ref":"#/$defs/script"}}}]},
+    "fixture":{"type":"object","required":["name","status","baseline","candidate","issues","routes"],"properties":{
+      "name":{"type":"string"},"status":{"$ref":"#/$defs/status"},"baseline":{"$ref":"#/$defs/origin"},"candidate":{"$ref":"#/$defs/origin"},
+      "issues":{"$ref":"#/$defs/messages"},"routes":{"type":"array","items":{"$ref":"#/$defs/route"}}}},
+    "steps":{"anyOf":[{"type":"null"},{"type":"array","minItems":1,"items":{"allOf":[{"$ref":"report-v1.schema.json#/$defs/stepSource"},{"required":["sql_sha256"],"properties":{"sql_sha256":{"$ref":"#/$defs/sha"}}}]}}]},
+    "issue":{"type":"object","required":["side","phase","message"],"properties":{
+      "side":{"enum":["baseline","candidate"]},"phase":{"enum":["alignment","clone","migration","projection"]},"message":{"type":"string"}}},
+    "route":{"type":"object","required":["path","status","baseline","candidate","issues","observations"],"properties":{
+      "path":{"type":"array","minItems":2,"items":{"$ref":"#/$defs/version"}},"status":{"$ref":"#/$defs/status"},
+      "baseline":{"$ref":"#/$defs/steps"},"candidate":{"$ref":"#/$defs/steps"},"issues":{"type":"array","items":{"$ref":"#/$defs/issue"}},
+      "observations":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/observation"}}}},
+    "observation":{"type":"object","required":["projection","status"],"properties":{
+      "projection":{"type":"string"},"status":{"$ref":"#/$defs/status"},"baseline_rows":{"type":"integer","minimum":0},
+      "candidate_rows":{"type":"integer","minimum":0},"issues":{"type":"array","items":{"$ref":"#/$defs/issue"}},
+      "difference":{"$ref":"report-v1.schema.json#/$defs/comparison"}},
+      "if":{"properties":{"status":{"enum":["equal","different"]}}},"then":{"required":["baseline_rows","candidate_rows","difference"]}}
+  }
+}

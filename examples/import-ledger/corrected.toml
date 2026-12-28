@@ -1,0 +1,37 @@
+format = 1
+
+[project]
+name = "Import Ledger: corrected"
+target = 2
+
+[[migration]]
+from = 1
+to = 2
+file = "revisions/corrected.sql"
+
+[[fixture]]
+name = "ordinary"
+version = 1
+schema = "schema.sql"
+seed = "seeds/ordinary.sql"
+
+[[fixture]]
+name = "late-history"
+version = 1
+schema = "schema.sql"
+seed = "seeds/late-history.sql"
+
+[[fixture]]
+name = "no-success"
+version = 1
+schema = "schema.sql"
+seed = "seeds/no-success.sql"
+
+# This ordinary within-revision invariant genuinely passes in all three revisions.
+[[contract]]
+name = "all sources remain"
+mode = "preserve"
+key = ["name"]
+[contract.queries]
+"1" = "SELECT name FROM sources"
+"2" = "SELECT name FROM sources"

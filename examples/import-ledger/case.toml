@@ -1,0 +1,10 @@
+format = 1
+[case]
+name = "Latest completed import"
+target = 2
+
+[[projection]]
+name = "last successful run per source"
+sql = "SELECT source, run_id FROM last_success"
+columns = ["source", "run_id"]
+key = ["source"]

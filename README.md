@@ -6,7 +6,7 @@ UpgradeBraid is a local CI tool for maintainers of apps that store data in SQLit
 
 No database server, credentials, runtime dependencies or uploaded fixtures. This is a test harness, not a deployment tool. It never accepts a production database filename.
 
-**First-release scope:** offline SQL-only rehearsals on Linux, verified with CPython 3.12 and 3.13. The package declares Python 3.11 as its installation floor, but 3.11, native Windows/macOS, and compiled Kotlin/device integrations are not verified. FTS5/RTree virtual-table migrations are explicitly unsupported. See [release notes](CHANGELOG.md) and [verification](docs/verification.md).
+**Scope:** offline SQL-only rehearsals on invented fixtures. UpgradeBraid does not deploy a migration, execute application callbacks, or certify a mobile database. See the [0.3 verification record](docs/verification-0.3.md) for the tested environments and the [execution model](docs/execution.md) for unsupported SQL.
 
 ## A migration that passes a row count
 
@@ -39,11 +39,21 @@ The broken run deliberately returns **1**: all five routes reach v3, seven of ni
 For a normal console command, install from the checkout in a virtual environment with `python -m pip install .`. This may fetch build tools. Installing a locally supplied wheel needs no network:
 
 ```console
-python -m pip install --no-index --no-deps dist/upgradebraid-0.2.1-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/upgradebraid-0.3.0-py3-none-any.whl
 upgradebraid check examples/listen-later/fixed.toml --fixture at-the-beginning
 ```
 
 The sample SQL is in the source tree, not in the wheel. No package-index publication is assumed.
+
+## Did the *new migration code* change what the application reads?
+
+Two revisions can each pass their own tests and still disagree. In [Import Ledger](examples/import-ledger/README.md), a later-imported historical run has a larger ID. Both migrations keep the same schema and row count, yet one reports run **91** instead of the last completed run **12**.
+
+```console
+upgradebraid compare-revisions examples/import-ledger/case.toml --baseline examples/import-ledger/baseline.toml --candidate examples/import-ledger/candidate.toml
+```
+
+Replace `candidate.toml` with `corrected.toml` to see the same three fixtures agree. The [comparison guide](docs/revisions.md) explains how to use two local worktrees with one shared case, interpret partial coverage, or use the Python API.
 
 ## Already using SQLDelight?
 
