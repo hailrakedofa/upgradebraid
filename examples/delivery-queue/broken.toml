@@ -1,0 +1,57 @@
+format = 1
+[project]
+name = "Delivery Queue"
+target = 3
+
+[[fixture]]
+name = "working-queue"
+version = 1
+schema = "schema.sql"
+seed = "populated.sql"
+
+[[fixture]]
+name = "new-install"
+version = 1
+schema = "schema.sql"
+seed = "empty.sql"
+
+[[migration]]
+from = 1
+to = 2
+file = "checkpoint.sql"
+
+[[migration]]
+from = 2
+to = 3
+file = "lossy.sql"
+
+[[migration]]
+from = 1
+to = 3
+file = "lossy.sql"
+
+# Parcel identity is preserved. Empty starting queues are explicitly allowed.
+[[contract]]
+name = "parcel-identities"
+mode = "preserve"
+key = ["id"]
+min_rows = 0
+[contract.queries]
+"1" = "SELECT id, parcel FROM delivery"
+"3" = "SELECT id, parcel FROM delivery"
+
+# Every route returns the same complete target rows, even when both are wrong.
+[[contract]]
+name = "queue-parity"
+mode = "converge"
+key = ["id"]
+min_rows = 0
+[contract.queries]
+"3" = "SELECT id, parcel, state, worker FROM delivery"
+
+# A ready delivery cannot already be assigned to a worker.
+[[contract]]
+name = "ready-parcels-have-no-worker"
+mode = "assert-empty"
+[contract.queries]
+"3" = "SELECT id, parcel, worker FROM delivery WHERE state = 'ready' AND worker IS NOT NULL"

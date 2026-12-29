@@ -45,6 +45,16 @@ upgradebraid check examples/listen-later/fixed.toml --fixture at-the-beginning
 
 The sample SQL is in the source tree, not in the wheel. No package-index publication is assumed.
 
+## What if every upgrade path makes the same mistake?
+
+In the [Delivery Queue example](examples/delivery-queue/README.md), two routes assign a default worker to ready parcels. The routes agree on the same wrong data, so parity alone passes **6/6**. An `assert-empty` rule asks for the specific rows that should never exist:
+
+```sql
+SELECT id, parcel, worker FROM delivery WHERE state = 'ready' AND worker IS NOT NULL
+```
+
+Run `upgradebraid check examples/delivery-queue/broken.toml`. Both routes name the two offending parcels; the deliberately empty installation passes. Use `fixed.toml` to check the repaired migration. The rule also works on a single route without any reference history.
+
 ## Did the *new migration code* change what the application reads?
 
 Two revisions can each pass their own tests and still disagree. In [Import Ledger](examples/import-ledger/README.md), a later-imported historical run has a larger ID. Both migrations keep the same schema and row count, yet one reports run **91** instead of the last completed run **12**.
@@ -65,7 +75,7 @@ The [Pick Ticket example](examples/pick-ticket/README.md) shows why duplicate-aw
 
 1. Write a small historical schema and a synthetic seed: an empty field, a duplicate label, or a valid value at a boundary that matters to your users.
 2. Map the SQL files your application already ships to version edges. Include both the stepwise path and any direct upgrade. Run `plan` to see the exact histories and checkpoints.
-3. Define a **preserve** contract for a fact that must stay true. Write a query for the origin and target with the same output aliases. Optional intermediate queries narrow the first observed change. Use a **converge** contract for a new target feature that has no old query.
+3. Define a **preserve** contract for a fact that must stay true. Write a query for the origin and target with the same output aliases. Optional intermediate queries narrow the first observed change. Use **converge** for a new feature that should agree across routes. Use **assert-empty** to reject a specific forbidden state on every route.
 4. Run the same `check` command in local development and CI. Synthetic example values may be printed in reports; do not use production records as fixtures.
 
 A preservation contract from the [working example](examples/listen-later/fixed.toml):
@@ -98,6 +108,6 @@ Keep the process exit code. **0** means all selected observations passed; **1** 
 
 The [Python API and report format](docs/integration.md), [manifest reference](docs/manifest.md), [execution model](docs/execution.md) and [limits](docs/execution.md#bounds) describe the contract. See [how it compares](docs/alternatives.md), [verification](docs/verification.md), [contributing](CONTRIBUTING.md) and the [roadmap](ROADMAP.md).
 
-**What a pass does not mean:** two routes can agree on the same wrong result. Add a preservation contract where old data supplies an independent expectation. Nothing here emulates Android Room, executes application callbacks, certifies complete schema equivalence or proves that every real-world device or data state is covered.
+**What a pass does not mean:** two routes can agree on the same wrong result. Add a preservation contract where old data supplies an independent expectation, or write an assert-empty query for a known forbidden state. A passing query only checks the condition and synthetic inputs you declared. Nothing here emulates Android Room, executes application callbacks, certifies complete schema equivalence or proves that every real-world device or data state is covered.
 
 MIT licensed. All fixtures and example code are original and synthetic.

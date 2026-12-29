@@ -26,7 +26,7 @@ class Check:
     contract: str
     mode: str
     version: int
-    role: str  # preserve / reference / peer
+    role: str  # preserve / reference / peer / assertion
     reference_path: tuple[int, ...]
     status: str = "not_run"
     reason: str | None = None
@@ -34,6 +34,7 @@ class Check:
     first_difference: bool = False
     reference_rows: int | None = None
     difference: dict[str, Any] | None = None
+    violations: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out = {k: v for k, v in vars(self).items() if v is not None}

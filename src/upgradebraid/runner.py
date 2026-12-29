@@ -5,7 +5,7 @@ import sqlite3
 from dataclasses import asdict, dataclass
 from typing import Iterable
 
-from .compare import ProjectionError, Snapshot, compare
+from .compare import ProjectionError, Snapshot, compare, violation_evidence
 from .graph import FixturePlan, build_plan
 from .manifest import ConfigError, Contract, Edge, Fixture, Manifest
 from .result import Check, FixtureResult, Issue, Report, RouteResult, StepSource
@@ -60,7 +60,7 @@ def select_plans(manifest: Manifest, limits: Limits,
                 for contract in contracts:
                     if edge.target in contract.queries:
                         cost += 1
-                        if contract.mode == "preserve" or index != 0:
+                        if contract.mode != "converge" or index != 0:
                             comparisons += 1  # A captured convergence reference is not a comparison.
             if cost > MAX_OBSERVATIONS:
                 raise ConfigError(f"more than {MAX_OBSERVATIONS:,} planned observations; "
@@ -77,9 +77,13 @@ def _records(f: Fixture, edges: tuple[Edge, ...], contracts: tuple[Contract, ...
         for c in contracts:
             if edge.target not in c.queries:
                 continue
-            role = "preserve" if c.mode == "preserve" else ("reference" if is_ref else "peer")
-            checks.append(Check(c.name, c.mode, edge.target, role,
-                                (f.version,) if role == "preserve" else ref_path))
+            if c.mode == "assert-empty":
+                role, reference = "assertion", ()
+            elif c.mode == "preserve":
+                role, reference = "preserve", (f.version,)
+            else:
+                role, reference = ("reference" if is_ref else "peer"), ref_path
+            checks.append(Check(c.name, c.mode, edge.target, role, reference))
     sources = tuple(StepSource(e.source, e.target, e.script.name, e.provider, e.script.sha256)
                     for e in edges)
     return RouteResult(_path(f.version, edges), checks, sources=sources)
@@ -137,12 +141,18 @@ def _check_route(base: sqlite3.Connection, route: RouteResult, edges: tuple[Edge
                 route.completed_steps += 1
                 for item in by_version.get(edge.target, ()):
                     c = contracts[item.contract]
-                    if item.role != "reference" and c.name not in references:
+                    if item.role in {"preserve", "peer"} and c.name not in references:
                         item.reason = ("origin reference unavailable" if c.mode == "preserve"
                                        else "reference route observation unavailable")
                         continue
                     try:
                         got = _read(conn, c, edge.target, limits)
+                        if item.role == "assertion":
+                            evidence = violation_evidence(got, min(limits.samples, samples_left[0]))
+                            samples_left[0] -= len(evidence["samples"])
+                            item.violations = evidence
+                            item.status = "fail" if got.count else "pass"
+                            continue
                         if item.role == "reference":
                             references[c.name] = retained.accept(got, c)
                             item.status, item.reference_rows = "reference", got.count

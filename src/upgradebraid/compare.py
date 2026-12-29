@@ -136,6 +136,15 @@ def capture(
     )
 
 
+def violation_evidence(snapshot: Snapshot, sample_limit: int) -> dict:
+    """Summarize a complete bag projection, never a truncated prefix of rows."""
+    if snapshot.key or type(sample_limit) is not int or not 0 <= sample_limit <= MAX_SAMPLES:
+        raise ProjectionError("expected an unkeyed projection and valid sample limit")
+    witnesses = [{"row": _fields(snapshot.columns, row), "multiplicity": snapshot._bag[row]}
+                 for row in _ordered_rows(snapshot._bag, sample_limit)]
+    return {"rows": snapshot.count, "distinct_rows": len(snapshot._bag), "samples": witnesses}
+
+
 def _keyed_diff(before: Snapshot, after: Snapshot, limit: int) -> tuple[int, int, int, list]:
     old, new = before._keyed, after._keyed
     missing = old.keys() - new.keys()

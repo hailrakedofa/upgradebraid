@@ -281,15 +281,20 @@ def _contracts(raw: object, versions: tuple[int, ...], target: int) -> tuple[Con
         name = _unique(_name(table["name"], f"{where}.name"), seen, where)
         where = f"contract {name!r}"
         mode = _text(table["mode"], f"{where}.mode")
-        if mode not in ("preserve", "converge"):
-            raise ConfigError(f"{where}.mode must be 'preserve' or 'converge'")
+        if mode not in ("preserve", "converge", "assert-empty"):
+            raise ConfigError(f"{where}.mode must be 'preserve' or 'converge' for comparison, "
+                              "or 'assert-empty' for a violation query")
+        if mode == "assert-empty" and ("key" in table or "min_rows" in table):
+            raise ConfigError(f"{where}: assert-empty does not take key or min_rows; "
+                              "return one row per violation")
         key = tuple(
             _name(column, f"{where}.key entry")
             for column in _items(table.get("key", []), f"{where}.key", 64, minimum=0)
         )
         if len(set(key)) != len(key):
             raise ConfigError(f"{where}.key contains a duplicate column name")
-        min_rows = _int(table.get("min_rows", 1), f"{where}.min_rows", low=0)
+        min_rows = _int(table.get("min_rows", 0 if mode == "assert-empty" else 1),
+                        f"{where}.min_rows", low=0)
         if "origins" in table:
             origins = tuple(
                 _int(version, f"{where}.origins entry")

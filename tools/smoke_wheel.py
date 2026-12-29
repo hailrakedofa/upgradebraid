@@ -47,7 +47,7 @@ def main() -> None:
         run([py, "-I", "-m", "pip", "install", "--no-index", "--no-deps", str(wheel)], 0, work, env)
         version = run([exe, "--version"], 0, work, env).strip()
         for example, expected_routes, comparisons in (
-            ("listen-later", 5, 9), ("pick-ticket", 4, 8),
+            ("listen-later", 5, 9), ("pick-ticket", 4, 8), ("delivery-queue", 4, 10),
         ):
             folder = ROOT / "examples" / example
             plan = json.loads(run([exe, "plan", str(folder / "fixed.toml"), "--format", "json"],
@@ -61,6 +61,13 @@ def main() -> None:
                 if (cov["passed"], cov["failed"], cov["reached_target"]) != (
                         comparisons - failed, failed, expected_routes):
                     raise SystemExit(f"incorrect installed coverage in {example}/{name}: {cov}")
+                if example == "delivery-queue":
+                    assertions = [c for f in data["fixtures"] for r in f["routes"]
+                                  for c in r["checks"] if c["role"] == "assertion"]
+                    counts = sorted(c["violations"]["rows"] for c in assertions)
+                    expected = [0, 0, 2, 2] if code else [0, 0, 0, 0]
+                    if counts != expected or any(c["reference_path"] for c in assertions):
+                        raise SystemExit(f"incorrect independent assertions in {name}: {counts}")
                 if example == "pick-ticket":
                     steps = data["fixtures"][0]["routes"][0]["steps"]
                     if [s["provider"] for s in steps] != ["sqldelight", "sqldelight"]:
