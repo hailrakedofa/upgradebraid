@@ -1,5 +1,10 @@
 # Release notes
 
+## Unreleased
+
+- Add opt-in [assert-empty rules](docs/manifest.md#assert-empty): check every selected migration path and optional intermediate checkpoints for rows that must not exist, without designating a reference route. Failure reports give exact occurrence counts and bounded, typed row examples; a query error or limit is incomplete, not a pass.
+- The synthetic [Delivery Queue](examples/delivery-queue/README.md) demonstrates two wrong upgrades that agree and how an independent invariant catches both. The packaged version remains 0.3.0 until a release is cut.
+
 ## 0.3.0: Compare application-visible data across migration revisions
 
 - Add [`compare-revisions` and its Python API](docs/revisions.md). Replay exact version paths on independent clones of one shared synthetic database and compare the same typed query outcome. Missing or incompatible inputs yield exit 2, not a green or selectively filtered check.

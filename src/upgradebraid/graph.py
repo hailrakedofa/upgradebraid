@@ -105,10 +105,13 @@ def build_plan(
         if contract.name in contracts:
             raise ConfigError(f"duplicate contract name {contract.name!r}")
         contracts.add(contract.name)
-        if contract.mode not in ("preserve", "converge") or not contract.origins:
+        if contract.mode not in ("preserve", "converge", "assert-empty") or not contract.origins:
             raise ConfigError(f"contract {contract.name!r} needs a valid mode and fixture origins")
         if type(contract.min_rows) is not int or not 0 <= contract.min_rows <= MAX_VERSION:
             raise ConfigError(f"contract {contract.name!r} has invalid min_rows")
+        if contract.mode == "assert-empty" and (contract.key != () or contract.min_rows != 0):
+            raise ConfigError(f"assert-empty contract {contract.name!r} expects an empty key "
+                              "and min_rows=0 in the Python API")
         for origin in contract.origins:
             if type(origin) is not int or origin not in origins:
                 raise ConfigError(f"contract {contract.name!r} has no fixture at {origin!r}")
@@ -140,14 +143,18 @@ def build_plan(
                 f"contract {contract.name!r}: unexpected queries at versions "
                 f"{', '.join(map(str, extras))}"
             )
-        if contract.mode == "preserve":
-            # All outgoing paths have already been verified to reach the target.
-            # A checkpoint must therefore be reachable from an applicable origin.
+        if contract.mode in ("preserve", "assert-empty"):
+            # Preserve reads the starting fixture. An assertion runs strictly after
+            # an applied edge, on every path that actually visits the checkpoint.
             visited = set(contract.origins)
+            arrivals = set()
             for start in sorted(outgoing):
                 if start in visited:
-                    visited.update(edge.target for edge in outgoing[start])
-            irrelevant = sorted(contract.queries.keys() - visited)
+                    destinations = {edge.target for edge in outgoing[start]}
+                    visited.update(destinations)
+                    arrivals.update(destinations)
+            checked = arrivals if contract.mode == "assert-empty" else visited
+            irrelevant = sorted(contract.queries.keys() - checked)
             if irrelevant:
                 raise ConfigError(
                     f"contract {contract.name!r}: no applicable route visits query "

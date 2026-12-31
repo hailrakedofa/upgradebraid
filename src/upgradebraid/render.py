@@ -45,6 +45,8 @@ def _fields(values: dict[str, dict]) -> str:
 
 
 def brief(item: Check) -> str:
+    if item.violations is not None:
+        return f"{item.violations['rows']} violating row(s); expected zero"
     d = item.difference
     if d is None:
         return _display(item.reason or item.status)
@@ -94,6 +96,10 @@ def text_report(report: Report) -> str:
                 if c.first_difference:
                     lines.append(f"      First observed change: {path_text(c.window)}"
                                  + (" (unchecked intermediate versions)" if len(c.window) > 2 else ""))
+                if c.violations is not None:
+                    for sample in c.violations["samples"]:
+                        lines.append(f"      violation x{sample['multiplicity']}: "
+                                     + _fields(sample["row"]))
                 if c.difference:
                     for sample in c.difference["samples"]:
                         lines.extend("      " + x for x in _witness(sample))

@@ -343,7 +343,8 @@
         "mode": {
           "enum": [
             "preserve",
-            "converge"
+            "converge",
+            "assert-empty"
           ]
         },
         "version": {
@@ -353,7 +354,8 @@
           "enum": [
             "preserve",
             "reference",
-            "peer"
+            "peer",
+            "assertion"
           ]
         },
         "reference_path": {
@@ -361,7 +363,6 @@
           "items": {
             "$ref": "#/$defs/version"
           },
-          "minItems": 1,
           "uniqueItems": true
         },
         "status": {
@@ -392,9 +393,155 @@
         },
         "difference": {
           "$ref": "#/$defs/comparison"
+        },
+        "violations": {
+          "$ref": "#/$defs/violations"
         }
       },
-      "description": "A preserve reference path contains the fixture origin only. A converge reference path is the selected comparison baseline. The window lists the traversed versions from the last passing preserve observation through the current one, or is empty."
+      "description": "A preserve reference path contains the fixture origin only. A converge reference path is the selected comparison baseline. The window lists the traversed versions from the last passing preserve observation through the current one, or is empty. An assert-empty observation has no reference path or comparison baseline.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "assert-empty"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "role": {
+                "const": "assertion"
+              },
+              "reference_path": {
+                "maxItems": 0
+              },
+              "window": {
+                "maxItems": 0
+              },
+              "first_difference": {
+                "const": false
+              },
+              "status": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "incomplete",
+                  "not_run"
+                ]
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "reference_rows"
+                  ]
+                },
+                {
+                  "required": [
+                    "difference"
+                  ]
+                }
+              ]
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "pass",
+                        "fail"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "violations"
+                  ]
+                },
+                "else": {
+                  "not": {
+                    "required": [
+                      "violations"
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "status": {
+                      "const": "pass"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "violations": {
+                      "properties": {
+                        "rows": {
+                          "const": 0
+                        },
+                        "distinct_rows": {
+                          "const": 0
+                        },
+                        "samples": {
+                          "maxItems": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "status": {
+                      "const": "fail"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "violations": {
+                      "properties": {
+                        "rows": {
+                          "minimum": 1
+                        },
+                        "distinct_rows": {
+                          "minimum": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "else": {
+            "properties": {
+              "role": {
+                "enum": [
+                  "preserve",
+                  "reference",
+                  "peer"
+                ]
+              },
+              "reference_path": {
+                "minItems": 1
+              }
+            },
+            "not": {
+              "required": [
+                "violations"
+              ]
+            }
+          }
+        }
+      ]
     },
     "comparison": {
       "type": "object",
@@ -835,6 +982,45 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "violations": {
+      "type": "object",
+      "required": [
+        "rows",
+        "distinct_rows",
+        "samples"
+      ],
+      "properties": {
+        "rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "distinct_rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "samples": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "required": [
+              "multiplicity",
+              "row"
+            ],
+            "properties": {
+              "multiplicity": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "row": {
+                "$ref": "#/$defs/row"
+              }
+            },
+            "additionalProperties": false
           }
         }
       }
